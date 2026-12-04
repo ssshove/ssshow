@@ -8,7 +8,7 @@ if ((Get-FileHash $base).Hash -ne '8538b2de3e25c00687485ee71e4650ec69afdde4b47ee
 $ref = "${env:ProgramFiles(x86)}\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8"
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 function Compile([string[]]$options) {
-    & $csc /nologo /codepage:65001 /optimize+ @options
+    & $csc /noconfig /r:System.dll /r:System.Core.dll /nologo /codepage:65001 /optimize+ @options
     if ($LASTEXITCODE) { throw 'Compilation failed' }
 }
 function Package([string]$name,[string]$version) {
