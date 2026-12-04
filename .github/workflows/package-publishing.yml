@@ -1,0 +1,31 @@
+name: Attach verified 1.0.2 to the release draft
+on:
+  push:
+    branches: ['release/1.0.2']
+    paths: ['releases/1.0.2/update.txt']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve the tested Windows binary and check the signed hash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(cat releases/1.0.2/windows-run.txt)
+          test "$(gh run view "$run" --json conclusion --jq .conclusion)" = success
+          gh run download "$run" -n ssshow-1.0.2 -D dist
+          cp releases/1.0.2/update.txt dist/update.txt
+          cd dist
+          mapfile -t manifest < update.txt
+          [[ "${manifest[0]}" == "ssshove/ssshow:1" && "${manifest[1]}" == "1.0.2" ]]
+          [[ "${manifest[2]}" == "$(sha256sum ssshow.exe | cut -d' ' -f1)" ]]
+          [[ "${manifest[3]}" == "$(stat -c %s ssshow.exe)" ]]
+          test "$(gh release view v1.0.2 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release upload v1.0.2 --repo "$GITHUB_REPOSITORY" ssshow.exe update.txt
