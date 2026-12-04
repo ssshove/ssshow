@@ -1,0 +1,12 @@
+<Border Name="UploadResult" Visibility="Collapsed" BorderThickness="0,1,0,0" BorderBrush="{StaticResource line}" Padding="0,10,0,0" Margin="0,12,0,0">
+ <StackPanel>
+  <TextBlock Text="Последняя загрузка" Style="{StaticResource moduleTitle}"/>
+  <TextBlock Name="UploadedTitle" TextWrapping="Wrap" Margin="0,4,0,0"/>
+  <TextBlock Name="UploadedSchedule" TextWrapping="Wrap" Style="{StaticResource body}" Margin="0,4,0,0"/>
+  <TextBox Name="UploadedUrl" IsReadOnly="True" AutomationProperties.Name="Ссылка на загруженный ролик" Margin="0,6,0,6"/>
+  <WrapPanel>
+   <Button Name="CopyUploadedUrl" Content="Скопировать ссылку" Style="{StaticResource smallButton}" Margin="0,0,6,4"/>
+   <Button Name="OpenUploadedUrl" Content="Открыть на YouTube" Style="{StaticResource smallButton}" Margin="0,0,0,4"/>
+  </WrapPanel>
+ </StackPanel>
+</Border>

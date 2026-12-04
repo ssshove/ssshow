@@ -1,0 +1,9 @@
+<StackPanel Name="SchedulePanel" Visibility="Collapsed" Margin="0,10,0,0">
+ <TextBlock Text="Дата и время публикации" TextWrapping="Wrap"/>
+ <WrapPanel Margin="0,4,0,4">
+  <DatePicker Name="PublishDate" Width="140" Margin="0,0,8,4" SelectedDateFormat="Short" VerticalContentAlignment="Center" AutomationProperties.Name="Дата публикации"/>
+  <TextBox Name="PublishTime" Width="68" Margin="0,0,0,4" MaxLength="5" ToolTip="ЧЧ:ММ" AutomationProperties.Name="Время публикации"/>
+ </WrapPanel>
+ <TextBlock Name="PublishZone" TextWrapping="Wrap" Style="{StaticResource body}"/>
+ <TextBlock Text="До этого времени видео будет приватным, затем YouTube откроет его для всех." TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource body}"/>
+</StackPanel>

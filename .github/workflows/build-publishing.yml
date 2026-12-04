@@ -1,0 +1,22 @@
+name: Build and verify ssshow 1.0.2
+on:
+  push:
+    branches: ['release/1.0.2']
+    paths: ['publishing/**', '.github/workflows/build-publishing.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./publishing/build.ps1
+        shell: powershell
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ssshow-1.0.2
+          path: build/ssshow.exe
+          retention-days: 7
