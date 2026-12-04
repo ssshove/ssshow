@@ -1,0 +1,18 @@
+name: Verify Windows update 1.0.0 to 1.0.1
+on:
+  push:
+    branches: ['test/windows-update-1.0.1']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run the published desktop application and accept its update
+        run: python -X utf8 tests/windows_update.py
+        env:
+          PYTHONIOENCODING: utf-8
