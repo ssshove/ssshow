@@ -40,6 +40,8 @@ class Integrate
         int close = xml.IndexOf("</ComboBox>", privacy, StringComparison.Ordinal);
         xml = xml.Insert(close + "</ComboBox>".Length, File.ReadAllText(Path.Combine(folder, "schedule.xaml")));
         xml = xml.Insert(close, "<ComboBoxItem Content=\"По расписанию\"/>");
+        int title = xml.LastIndexOf("<TextBlock", xml.IndexOf("Text=\"Название ролика\"", StringComparison.Ordinal), StringComparison.Ordinal);
+        xml = xml.Insert(title, "<TextBlock Name=\"DraftNotice\" Visibility=\"Collapsed\" TextWrapping=\"Wrap\" Style=\"{StaticResource body}\" Margin=\"0,0,0,8\"/>");
         int history = xml.IndexOf("<Button Name=\"UploadHistoryButton\"", StringComparison.Ordinal);
         int end = xml.IndexOf("</Expander>", history, StringComparison.Ordinal) + "</Expander>".Length;
         xml = xml.Insert(end, File.ReadAllText(Path.Combine(folder, "result.xaml")));
@@ -65,6 +67,22 @@ class Integrate
         var ctor = Method(studio, ".ctor");
         Add(ctor, ctor.Body.Instructions.Last(), Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldfld, win),
             Instruction.Create(OpCodes.Call, Method(plan, "Attach")));
+
+        var drafts = m.GetType("UploadDraft");
+        var selectedFile = Field(studio, "upload");
+        Add(ctor, ctor.Body.Instructions.Last(), Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldarg_0),
+            Instruction.Create(OpCodes.Ldfld, win), Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldfld, selectedFile),
+            Instruction.Create(OpCodes.Call, Method(drafts, "Attach")), Instruction.Create(OpCodes.Stfld, selectedFile),
+            Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldfld, win), Instruction.Create(OpCodes.Call, Method(drafts, "Resume")));
+
+        foreach (var picker in studio.Methods.Where(x => x.HasBody && x.Name != ".ctor" &&
+            x.Body.Instructions.Any(i => i.OpCode == OpCodes.Stfld && i.Operand == selectedFile)))
+        {
+            foreach (var name in picker.Body.Instructions.Where(i => i.OpCode == OpCodes.Call && ((MethodReference)i.Operand).Name == "GetFileNameWithoutExtension" &&
+                i.Previous.OpCode == OpCodes.Ldfld && i.Previous.Operand == selectedFile).ToList())
+                Add(picker, name.Next, Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldfld, win),
+                    Instruction.Create(OpCodes.Call, Method(drafts, "TitleForFile")));
+        }
 
         // Replace the three-option UI lookup with one immutable per-upload plan.
         Widen(start);
@@ -103,7 +121,7 @@ class Integrate
         RemoveRange(prompt, exit);
         m.Name = old.Name;
         m.Assembly.Name.Name = old.Assembly.Name.Name;
-        m.Assembly.Name.Version = new Version(1,0,2,0);
+        m.Assembly.Name.Version = new Version(1,0,3,0);
         foreach (var r in old.Resources.Cast<EmbeddedResource>().Where(r=>r.Name!="Studio.xaml"))
             if (!((EmbeddedResource)m.Resources.Single(x=>x.Name==r.Name)).GetResourceData().SequenceEqual(r.GetResourceData()))
                 throw new Exception("Changed base resource: "+r.Name);

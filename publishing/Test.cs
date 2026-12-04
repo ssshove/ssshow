@@ -56,7 +56,7 @@ class VerifyPublication
         var timeout = new System.Threading.Timer(delegate { Console.Error.WriteLine("Timed out in Windows test"); Environment.Exit(1); }, null, 60000, Timeout.Infinite);
         Console.WriteLine("Checking method wiring");
         var app = Assembly.LoadFrom(Path.GetFullPath(args[0]));
-        Check(app.GetName().Version==new Version(1,0,2,0), "Assembly version");
+        Check(app.GetName().Version==new Version(1,0,3,0), "Assembly version");
         var planType = app.GetType("Publication", true);
         var studio = app.GetType("Studio", true);
         var youtube = app.GetType("YouTube",true);

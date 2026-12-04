@@ -13,6 +13,7 @@ internal sealed class Publication
     readonly string privacy;
     readonly DateTime? utc;
     bool confirmed;
+    string submittedDraft;
 
     private Publication(string privacy, DateTime? utc)
     {
@@ -21,6 +22,13 @@ internal sealed class Publication
     }
 
     internal static Publication Read(Window window)
+    {
+        var plan = ReadSettings(window);
+        plan.submittedDraft = UploadDraft.ForUpload(window);
+        return plan;
+    }
+
+    static Publication ReadSettings(Window window)
     {
         var access = (ComboBox)window.FindName("Privacy");
         switch (access.SelectedIndex)
@@ -67,7 +75,9 @@ internal sealed class Publication
 
     internal void CheckResponse(Dictionary<string, object> response)
     {
-        object state, timestamp;
+        object id, state, timestamp;
+        if (response != null && response.TryGetValue("id", out id) && !string.IsNullOrEmpty(id as string))
+            UploadDraft.Complete(submittedDraft);
         if (!utc.HasValue || response == null || !response.TryGetValue("status", out state)) return;
         var status = state as IDictionary<string, object>;
         DateTimeOffset accepted;
@@ -109,6 +119,7 @@ internal sealed class Publication
 
     internal static void ShowResult(Window window, string url, string title, Publication plan)
     {
+        UploadDraft.ShowCompletion(window, plan.submittedDraft);
         ((TextBox)window.FindName("UploadedUrl")).Text = url;
         ((TextBlock)window.FindName("UploadedTitle")).Text = title;
         ((Button)window.FindName("CopyUploadedUrl")).Content = "Скопировать ссылку";
