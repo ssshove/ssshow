@@ -1,0 +1,36 @@
+name: Publish 1.0.1 update test
+on:
+  push:
+    branches: ['release/1.0.1']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reproduce version-only build from the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" --pattern ssshow.exe
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          exe = Path("ssshow.exe")
+          data = bytearray(exe.read_bytes())
+          assert sha256(data).hexdigest() == "55aa1d60b3ca8ff2cd7c0c9131b0444b0e1bed234b943146bb72f8b975cce331"
+          # Build component of AssemblyVersion in this exact 1.0.0 binary.
+          assert data[905368] == 0
+          data[905368] = 1
+          manifest = Path("update.txt").read_text().splitlines()
+          assert manifest[1] == "1.0.1"
+          assert sha256(data).hexdigest() == manifest[2] == "8538b2de3e25c00687485ee71e4650ec69afdde4b47eeec7fb55828738f0608a"
+          exe.write_bytes(data)
+          PY
+      - name: Attach the verified files to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.0.1 ssshow.exe update.txt --repo "$GITHUB_REPOSITORY"
