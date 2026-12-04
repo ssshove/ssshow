@@ -1,0 +1,70 @@
+name: Verify and attach ssshow 1.0.4
+on:
+  push:
+    branches: ['release/1.0.4']
+permissions:
+  contents: write
+jobs:
+  verify-release:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: releases/1.0.4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assemble the approved binary using the published 1.0.3 base
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.0.3 --repo $env:GITHUB_REPOSITORY --pattern ssshow.exe --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve base release' }
+          python assemble.py (Join-Path $env:RUNNER_TEMP 'ssshow.exe')
+      - name: Verify the release and launch each design
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path ssshow.exe).Path
+          $manifest = Get-Content update.txt
+          if ($manifest[0] -cne 'ssshove/ssshow:1' -or $manifest[1] -ne '1.0.4' -or
+              $manifest[2] -ne (Get-FileHash $exe -Algorithm SHA256).Hash -or
+              [int64]$manifest[3] -ne (Get-Item $exe).Length -or
+              [Reflection.AssemblyName]::GetAssemblyName($exe).Version -ne [version]'1.0.4.0') {
+            throw 'Unexpected release binary or manifest'
+          }
+          $dir = Join-Path $env:LOCALAPPDATA 'ssshow'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          foreach ($case in @('first-run','modern','oled','legacy')) {
+            if ($case -ne 'first-run') {
+              $design = if ($case -eq 'legacy') { 'legacy' } else { 'modern' }
+              $oled = if ($case -eq 'oled') { 'on' } else { 'off' }
+              [IO.File]::WriteAllText((Join-Path $dir 'ui-design-v1.txt'),$design)
+              [IO.File]::WriteAllText((Join-Path $dir 'ui-oled-v1.txt'),$oled)
+            }
+            $p = Start-Process $exe -PassThru
+            try {
+              $limit = (Get-Date).AddSeconds(35)
+              do {
+                Start-Sleep -Milliseconds 250
+                $p.Refresh()
+                if ($p.HasExited) { throw "Early exit ($case), code $($p.ExitCode)" }
+                $title = $p.MainWindowTitle
+              } until ($title -or (Get-Date) -ge $limit)
+              $expected = if ($case -eq 'first-run') { 'ssshow *' + [char]0x0412 + '*' } else { 'ssshow 1.0.4 *' }
+              if ($title -notlike $expected) { throw "Unexpected window ($case): '$title'" }
+              Write-Host "Verified $case startup: $title"
+            } finally {
+              if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
+            }
+          }
+      - name: Attach the checked files to the release draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $draft = gh release view v1.0.4 --repo $env:GITHUB_REPOSITORY --json isDraft --jq .isDraft
+          if ($LASTEXITCODE -ne 0 -or $draft -ne 'true') { throw 'Expected a draft release' }
+          gh release upload v1.0.4 --repo $env:GITHUB_REPOSITORY ssshow.exe update.txt
