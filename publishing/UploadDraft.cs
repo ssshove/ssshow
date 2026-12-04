@@ -35,7 +35,7 @@ internal sealed class UploadDraft
     readonly ComboBox privacy;
     readonly DatePicker date;
     readonly TextBox title, description, tags, time;
-    readonly JavaScriptSerializer json = new JavaScriptSerializer();
+    readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
     string previous;
     string missingPath;
     bool restored;
@@ -131,7 +131,7 @@ internal sealed class UploadDraft
         window.Closed += delegate { timer.Stop(); fileProperty.RemoveValueChanged(fileLabel, changed); };
     }
 
-    void Queue() { timer.Stop(); timer.Start(); }
+    void Queue() { if (!timer.IsEnabled) timer.Start(); }
     void Status(string message)
     {
         notice.Text = message;
