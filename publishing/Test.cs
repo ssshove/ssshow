@@ -47,6 +47,14 @@ class VerifyPublication
 
     [STAThread] static void Main(string[] args)
     {
+        try { Run(args); Environment.Exit(0); }
+        catch (Exception ex) { Console.Error.WriteLine(ex); Environment.Exit(1); }
+    }
+
+    static void Run(string[] args)
+    {
+        var timeout = new System.Threading.Timer(delegate { Console.Error.WriteLine("Timed out in Windows test"); Environment.Exit(1); }, null, 60000, Timeout.Infinite);
+        Console.WriteLine("Checking method wiring");
         var app = Assembly.LoadFrom(Path.GetFullPath(args[0]));
         Check(app.GetName().Version==new Version(1,0,2,0), "Assembly version");
         var planType = app.GetType("Publication", true);
@@ -57,6 +65,7 @@ class VerifyPublication
             var next = t.GetMethod("MoveNext",BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
             if(next!=null) RuntimeHelpers.PrepareMethod(next.MethodHandle);
         }
+        Console.WriteLine("Opening publishing form");
         var application = new Application();
         var session = Activator.CreateInstance(studio, BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public,null,new object[]{false},null);
         Window window = (Window)studio.GetField("Window",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).GetValue(session);
@@ -71,6 +80,7 @@ class VerifyPublication
         DateTime day=DateTime.Today.AddDays(4);
         for (int i=0;i<5;i++)
         {
+            Console.WriteLine("Testing upload mode " + i);
             privacy.SelectedIndex=Math.Min(i,3);
             bool timed=i>=3;
             Check(((FrameworkElement)window.FindName("SchedulePanel")).Visibility==(timed?Visibility.Visible:Visibility.Collapsed),"Schedule visibility");
@@ -79,7 +89,7 @@ class VerifyPublication
             var server=new FakeYoutube { Confirm = i!=4 };
             using (var http=new HttpClient(server))
             {
-                var job=(Task<string>)Call(youtube,"Upload",http,"mock-video.mp4","Заголовок","описание #тест","один, два",plan,CancellationToken.None,(Action<int,string>)delegate {});
+                var job=Task.Run(()=>(Task<string>)Call(youtube,"Upload",http,"mock-video.mp4","Заголовок","описание #тест","один, два",plan,CancellationToken.None,(Action<int,string>)delegate {}));
                 string url=job.GetAwaiter().GetResult();
                 Check(url=="https://www.youtube.com/watch?v=DemoVideo123","URL from upload response");
                 var status=(Dictionary<string,object>)server.Metadata["status"];
@@ -105,6 +115,7 @@ class VerifyPublication
         var alternate=Call(planType,"Scheduled",new DateTime(2030,1,1),"09:30",eastern);
         var payload=(Dictionary<string,object>)Call(planType,"Metadata",new object(),alternate);
         Check((string)((Dictionary<string,object>)payload["status"])["publishAt"]=="2030-01-01T14:30:00Z","Non-UTC timezone");
+        GC.KeepAlive(timeout);
         Console.WriteLine("Passed Windows controls, clipboard, actual upload request and response path with mocked HTTP, three regular modes, scheduling, invalid inputs and DST.");
     }
 }
