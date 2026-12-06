@@ -62,10 +62,10 @@ class Fix
                 var x=Encoding.UTF8.GetString(old.GetResourceData());
                 var label="Title=\"ssshow 1.0.5 · ";
                 if (!x.Contains(label)) throw new InvalidDataException(name);
-                x=x.Replace(label,"Title=\"ssshow 1.0.5.1 · Тест запуска · ");
+                x=x.Replace(label,"Title=\"ssshow 1.0.6 · ");
                 app.Resources[app.Resources.IndexOf(old)]=new EmbeddedResource(name,old.Attributes,Encoding.UTF8.GetBytes(x));
             }
-            app.Assembly.Name.Version=new Version(1,0,5,1);
+            app.Assembly.Name.Version=new Version(1,0,6,0);
             // Stable 1.0.5 is older than this candidate. A later official update can replace it.
             app.Name="ssshow.exe";
             app.Write(a[1]);

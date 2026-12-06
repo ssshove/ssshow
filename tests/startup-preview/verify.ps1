@@ -37,7 +37,7 @@ function Check-Startup($binary, $fixture, $design, $expectCrash) {
         } else {
             if ($ended) {throw "Unexpected exit in $fixture, code $($p.ExitCode)"}
             $p.Refresh()
-            if (!$p.Responding -or $p.MainWindowTitle -notlike 'ssshow 1.0.5.1 *') {throw "Window not responsive or unexpected title"}
+            if (!$p.Responding -or $p.MainWindowTitle -notlike 'ssshow 1.0.6 *') {throw "Window not responsive or unexpected title"}
             Write-Host "PASS $design $fixture - window responsive after 14 seconds"
         }
     } finally { if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }; $p.Dispose() }
